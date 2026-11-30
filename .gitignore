@@ -5,3 +5,4 @@ node_modules/
 .vscode/
 .env
 *.log
+chrome-extension/config.js
