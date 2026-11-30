@@ -18,7 +18,7 @@ public class TranslatorResource {
     @GET
     @Path("translate")
     public Translator translateGet(@QueryParam("text") String text) {
-        return new Translator(text, "STUB: " + text);
+        return new Translator(text, new GeminiClient().translateToDarija(text));
     }
 
     // URI: POST http://localhost:8080/server-1.0-SNAPSHOT/restapi/translator/translate
@@ -27,7 +27,7 @@ public class TranslatorResource {
     @Path("translate")
     @Consumes(MediaType.APPLICATION_JSON)
     public Translator translatePost(Translator request) {
-        request.setTranslation("STUB: " + request.getText());
+        request.setTranslation(new GeminiClient().translateToDarija(request.getText()));
         return request;
     }
 }
