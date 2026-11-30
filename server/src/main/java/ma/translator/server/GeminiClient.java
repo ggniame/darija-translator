@@ -41,8 +41,20 @@ public class GeminiClient {
                     .POST(HttpRequest.BodyPublishers.ofString(body.toString(), StandardCharsets.UTF_8))
                     .build();
 
-            HttpResponse<String> response = HttpClient.newHttpClient()
-                    .send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            HttpClient client = HttpClient.newHttpClient();
+            HttpResponse<String> response = null;
+
+            for (int attempt = 1; attempt <= 4; attempt++) {
+                response = client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+                int status = response.statusCode();
+                if (status != 503 && status != 429) {
+                    break;
+                }
+                LOG.warning("Gemini status " + status + ", attempt " + attempt + " of 4");
+                if (attempt < 4) {
+                    Thread.sleep(attempt * 3000L);
+                }
+            }
 
             if (response.statusCode() != 200) {
                 LOG.severe("Gemini status " + response.statusCode() + " body: " + response.body());
@@ -53,9 +65,14 @@ public class GeminiClient {
                     .getJsonObject("content").getJsonArray("parts")
                     .getJsonObject(0).getString("text").trim();
 
-        } catch (IOException | InterruptedException e) {
+        } catch (IOException e) {
             LOG.log(Level.SEVERE, "Gemini call failed", e);
             throw new WebApplicationException("LLM call failed", 502);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            LOG.log(Level.SEVERE, "Gemini call interrupted", e);
+            throw new WebApplicationException("LLM call interrupted", 502);
         }
     }
 }
+
