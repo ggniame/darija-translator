@@ -52,7 +52,7 @@ public class GeminiClient {
                 }
                 LOG.warning("Gemini status " + status + ", attempt " + attempt + " of 4");
                 if (attempt < 4) {
-                    Thread.sleep(attempt * 3000L);
+                    Thread.sleep(attempt * 1000L);
                 }
             }
 
