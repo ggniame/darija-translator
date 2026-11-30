@@ -6,3 +6,4 @@ node_modules/
 .env
 *.log
 chrome-extension/config.js
+mobile-app/config.js
