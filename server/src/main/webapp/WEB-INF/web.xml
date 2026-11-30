@@ -8,6 +8,7 @@
         <web-resource-collection>
             <web-resource-name>translator</web-resource-name>
             <url-pattern>/restapi/translator/*</url-pattern>
+            <http-method-omission>OPTIONS</http-method-omission>
         </web-resource-collection>
         <auth-constraint>
             <role-name>user</role-name>
