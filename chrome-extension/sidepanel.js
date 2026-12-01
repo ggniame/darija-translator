@@ -39,3 +39,11 @@ chrome.storage.onChanged.addListener((changes) => {
 });
 
 document.getElementById("go").onclick = () => translate(source.value);
+document.getElementById("speak").onclick = () => {
+  const textToRead = result.textContent;
+  if (!textToRead || textToRead === "Translating...") return;
+  speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(textToRead);
+  utterance.lang = "ar";
+  speechSynthesis.speak(utterance);
+};
