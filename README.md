@@ -10,6 +10,8 @@ A multi-platform Moroccan Darija translator powered by a Jakarta EE backend and 
 - `client-python/` — Python client
 - `docs/` — Sample request bodies and Postman collection
 
+See [Architecture & UML Diagrams](docs/architecture.md)
+
 ## Setup
 
 ### 1. Environment & Config
