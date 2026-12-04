@@ -17,8 +17,10 @@ import java.util.logging.Logger;
 public class GeminiClient {
 
     private static final Logger LOG = Logger.getLogger(GeminiClient.class.getName());
-    private static final String URL =
-            "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent";
+    private static final String BASE_URL =
+            "https://generativelanguage.googleapis.com/v1beta/models/";
+    private static final String[] MODELS =
+            {"gemini-3.5-flash", "gemini-2.5-flash", "gemini-flash-latest"};
 
     public String translateToDarija(String text) {
         String key = System.getenv("GEMINI_API_KEY");
@@ -35,30 +37,43 @@ public class GeminiClient {
                 .build();
 
         try {
-            HttpRequest request = HttpRequest.newBuilder(URI.create(URL))
-                    .header("Content-Type", "application/json")
-                    .header("x-goog-api-key", key)
-                    .POST(HttpRequest.BodyPublishers.ofString(body.toString(), StandardCharsets.UTF_8))
-                    .build();
-
             HttpClient client = HttpClient.newHttpClient();
             HttpResponse<String> response = null;
 
-            for (int attempt = 1; attempt <= 4; attempt++) {
-                response = client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-                int status = response.statusCode();
-                if (status != 503 && status != 429) {
-                    break;
-                }
-                LOG.warning("Gemini status " + status + ", attempt " + attempt + " of 4");
-                if (attempt < 4) {
-                    Thread.sleep(attempt * 1000L);
+            models:
+            for (String model : MODELS) {
+                HttpRequest request = HttpRequest.newBuilder(
+                                URI.create(BASE_URL + model + ":generateContent"))
+                        .header("Content-Type", "application/json")
+                        .header("x-goog-api-key", key)
+                        .POST(HttpRequest.BodyPublishers.ofString(body.toString(), StandardCharsets.UTF_8))
+                        .build();
+
+                for (int attempt = 1; attempt <= 2; attempt++) {
+                    response = client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+                    int status = response.statusCode();
+                    if (status == 200) {
+                        break models;
+                    }
+                    if (status == 404) {
+                        LOG.warning("Model not available: " + model);
+                        break;
+                    }
+                    if (status != 503 && status != 429) {
+                        break models;
+                    }
+                    LOG.warning("Gemini " + model + " status " + status + ", attempt " + attempt + " of 2");
+                    if (attempt < 2) {
+                        Thread.sleep(1000L);
+                    }
                 }
             }
 
-            if (response.statusCode() != 200) {
-                LOG.severe("Gemini status " + response.statusCode() + " body: " + response.body());
-                throw new WebApplicationException("LLM error " + response.statusCode(), 502);
+            if (response == null || response.statusCode() != 200) {
+                int code = response == null ? 0 : response.statusCode();
+                LOG.severe("Gemini status " + code + " body: "
+                        + (response == null ? "" : response.body()));
+                throw new WebApplicationException("LLM error " + code, 502);
             }
             return Json.createReader(new StringReader(response.body())).readObject()
                     .getJsonArray("candidates").getJsonObject(0)
@@ -75,4 +90,3 @@ public class GeminiClient {
         }
     }
 }
-
