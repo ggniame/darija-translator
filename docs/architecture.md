@@ -87,3 +87,26 @@ sequenceDiagram
     Resource-->>Client: 200 OK { "translation": "..." }
     Client-->>User: Display result (Copy / Speak)
 ```
+### 4. Deployment Diagram
+
+```mermaid
+flowchart LR
+    subgraph ClientNodes["Client Nodes (User Devices)"]
+        Browser["Chrome Browser (chrome-extension)"]
+        Mobile["Mobile Device (Expo / React Native)"]
+        CLI["Local / Web Host (client-python & client-php)"]
+    end
+
+    subgraph ServerNode["Application Server Node (Jakarta EE 11)"]
+        WAR["darija-translator.war (Port 8080)"]
+    end
+
+    subgraph CloudNode["External Cloud Node"]
+        Gemini["Google Gemini API (generativelanguage.googleapis.com)"]
+    end
+
+    Browser -- "HTTP/HTTPS POST JSON + Basic Auth" --> WAR
+    Mobile -- "HTTP/HTTPS POST JSON + Basic Auth" --> WAR
+    CLI -- "HTTP/HTTPS POST JSON + Basic Auth" --> WAR
+    WAR -- "HTTPS POST generateContent + x-goog-api-key" --> Gemini
+```
